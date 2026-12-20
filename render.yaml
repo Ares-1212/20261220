@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: tainan-streamlit-pwa
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true --server.enableStaticServing true
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: CSV_URL
+        value: https://data.tainan.gov.tw/File/ResourceCsvDownload/3b4cbf35-d75f-4f66-8427-3148b5b7509f
