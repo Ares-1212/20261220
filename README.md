@@ -1,80 +1,90 @@
-# 🏙️ 台南開放資料瀏覽器(Streamlit · PWA · RWD)
+# 🏙️ 臺南市開放資料檢視器
 
-以 [Streamlit](https://streamlit.io/) 製作,下載台南市政府資料開放平台的 CSV,
-提供搜尋、圖表、欄位摘要與 CSV 匯出。支援 **RWD**(手機 / 平板 / 桌機)與 **PWA** 安裝。
+以 Gradio 製作的 CSV 開放資料檢視工具。輸入 CSV 連結後，可自動下載、處理中文編碼、移除空值、關鍵字搜尋，並匯出結果。
 
-## 功能
+## ✨ 功能
 
-- 🔍 全欄位或指定欄位的關鍵字搜尋,可自選顯示欄位
-- 📊 圖表:選分類欄位、數值欄位、彙總方式與前 N 名
-- 🧾 欄位摘要(型態、相異值數、範例)
-- ⬇️ 下載篩選結果與完整資料(CSV,`utf-8-sig`,Excel 開啟不亂碼)
-- 📱 RWD:手機上欄位與卡片自動直向堆疊、按鈕符合觸控大小
-- 📲 PWA:提供 manifest 與圖示,支援的瀏覽器可安裝到主畫面
+- 輸入任意 CSV 連結（預設為臺南市開放資料）
+- 可選擇是否略過 SSL 驗證、是否刪除含空值的列（`dropna`）
+- 自動嘗試 `utf-8-sig`、`utf-8`、`big5`、`cp950` 編碼
+- 資料摘要：筆數、欄位數、欄位名稱
+- 指定欄位或全部欄位進行關鍵字搜尋
+- 下載原始 CSV 與篩選後 CSV（`utf-8-sig`，Excel 開啟不亂碼）
 
-## 專案結構
+## 📁 專案結構
 
 ```
 .
-├── app.py                 # Streamlit 主程式
-├── requirements.txt
-├── render.yaml            # Render Blueprint(可選)
+├── app.py             # Gradio 主程式
+├── requirements.txt   # 套件清單
+├── render.yaml        # Render Blueprint 設定（選用）
+├── .python-version    # 指定 Python 版本
 ├── .gitignore
-├── .streamlit/
-│   └── config.toml        # 啟用靜態檔服務等設定
-└── static/                # 以 /app/static/ 對外提供(PWA 檔案)
-    ├── manifest.json
-    ├── sw.js
-    └── icons/             # 192 / 512 / maskable / apple-touch
+└── README.md
 ```
 
-> ⚠️ 上傳到 GitHub 時,**`static/` 與 `.streamlit/` 兩個資料夾都要一起上傳**,且要保持資料夾結構。
-> `.streamlit` 是以點開頭的隱藏資料夾,Windows / macOS 預設會隱藏,拖曳上傳時容易漏掉。
-> 即使漏了,Render 的啟動指令已經帶了必要參數,程式仍可運作。
-
-## 本機執行
+## 💻 本機執行
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate      # Windows: .venv\Scripts\activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-streamlit run app.py
+python app.py
 ```
 
-## 更換資料來源
+開啟 http://localhost:7860 即可使用。
 
-修改 `app.py` 的 `DEFAULT_URL`,或設定環境變數 `CSV_URL`;也可在左側欄的「CSV 連結」輸入後按「重新載入資料」。
+## 🚀 部署到 Render
 
-## 部署到 Render
+### 1. 上傳到 GitHub
 
-**Blueprint**:推上 GitHub → Render **New → Blueprint** → 選擇儲存庫(讀取 `render.yaml`)。
+```bash
+git init
+git add .
+git commit -m "init: tainan opendata viewer"
+git branch -M main
+git remote add origin https://github.com/<你的帳號>/<你的repo>.git
+git push -u origin main
+```
 
-**手動建立 Web Service**:
+### 2. 在 Render 建立服務
 
-| 項目 | 值 |
+**方法 A：手動建立（建議）**
+
+1. 登入 [Render](https://render.com)，點 **New → Web Service**
+2. 連結你的 GitHub repo
+3. 設定：
+
+| 欄位 | 值 |
 |---|---|
-| Runtime | Python 3 |
+| Language / Runtime | `Python 3` |
 | Build Command | `pip install -r requirements.txt` |
-| Start Command | `streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true --server.enableStaticServing true` |
-| Health Check Path | `/_stcore/health` |
-| 環境變數 | `PYTHON_VERSION=3.11.9`、`CSV_URL=你的連結`(可選) |
+| Start Command | `python app.py` |
+| Instance Type | `Free` |
 
-> 免費方案閒置約 15 分鐘會休眠,再次開啟需等待喚醒。
+4. （建議）在 **Environment** 加入 `PYTHON_VERSION = 3.11.9`
+5. 點 **Create Web Service**，等待部署完成，即可使用 Render 提供的 `https://xxx.onrender.com` 網址
 
-## 部署後檢查
+**方法 B：Blueprint**
 
-1. `https://你的網址/_stcore/health` 顯示 `ok`
-2. `https://你的網址/app/static/manifest.json` 看到 JSON(若 404,代表靜態檔服務沒開或 `static/` 沒上傳)
-3. 開首頁後按 F12 → Application → Manifest / Service workers 查看狀態
+在 Render 選 **New → Blueprint**，選擇此 repo，會自動讀取 `render.yaml`。
 
-## PWA 的限制
+### 3. 環境變數（選用）
 
-- Streamlit 的靜態檔只能放在 `/app/static/`,Service Worker 的控制範圍因此受限,**瀏覽器不一定會顯示安裝圖示**。
-  若沒有,可試 Chrome 選單 ⋮ → 投射、儲存和分享 → 安裝網頁為應用程式;iPhone 用 Safari「分享 → 加入主畫面」。
-- Streamlit 靠 WebSocket 運作,**離線時無法使用**;Service Worker 只快取圖示。
-- 需要 HTTPS(Render 預設提供)。
+| 名稱 | 說明 |
+|---|---|
+| `DEFAULT_CSV_URL` | 覆寫預設的 CSV 連結 |
+| `PYTHON_VERSION` | 指定 Python 版本（建議 3.11.9） |
 
-## 注意事項
+`PORT` 由 Render 自動注入，程式已綁定 `0.0.0.0` 並讀取該變數，不需手動設定。
 
-- 為相容政府網站憑證,下載時使用 `verify=False`,僅建議用於公開資料。
-- 資料快取 1 小時,`data01.csv` 寫在執行目錄,服務重啟後會消失。
+## ⚠️ 注意事項
+
+- **Free 方案會休眠**：閒置約 15 分鐘後休眠，下次開啟需等待約 30–60 秒喚醒。
+- **檔案不會永久保存**：下載與匯出的檔案存在暫存資料夾，服務重啟後會消失。
+- **SSL 驗證**：預設略過驗證是為了相容部分政府網站憑證問題；若資料來源憑證正常，建議取消勾選。
+- 若載入失敗，請確認連結是否為直接下載的 CSV，以及 Render 主機是否能連到該網站。
+
+## 📜 授權
+
+MIT
